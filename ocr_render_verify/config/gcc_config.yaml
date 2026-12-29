@@ -1,0 +1,375 @@
+# gcc_config.yaml — GCC (Glyph Confusability Check) Configuration
+# =================================================================
+# Separate from recon_config.yaml by design:
+#   recon_config.yaml  → controls the reconstruction pipeline
+#   gcc_config.yaml    → controls the verification / certification layer
+#
+# Override for a project: place gcc_config.yaml in your working directory.
+# Override for a run:     set RECON_GCC_CONFIG=/path/to/your/gcc_config.yaml
+# The library default (this file) ships inside recon/.
+#
+# All parameters are documented inline.  Lines marked [TUNABLE] are the
+# ones most likely to need adjustment for a specific document type.
+
+
+gcc:
+
+  # ── Font pool for GCC voting ────────────────────────────────────────────
+  # Each filename must exist in recon/fonts/ (installed by font_downloader).
+  # The vote pool size = len(fonts).  There is no separate count parameter;
+  # just add or remove entries from this list.
+  #
+  # Rationale for the current 20-font pool:
+  #   5 font families × (regular, bold, italic, bold-italic) = 20 voters.
+  #   Families span sans-serif (DejaVu Sans, Liberation Sans) and serif
+  #   (DejaVu Serif, Liberation Serif, FreeSerif) to avoid systematic bias
+  #   toward one typeface class.
+  #
+  # [TUNABLE] Add fonts from recon/fonts/ or remove families that are
+  # not representative of your document class.
+  fonts:
+    - DejaVuSans.ttf
+    - DejaVuSans-Bold.ttf
+    - DejaVuSans-Oblique.ttf
+    - DejaVuSans-BoldOblique.ttf
+    - LiberationSans-Regular.ttf
+    - LiberationSans-Bold.ttf
+    - LiberationSans-Italic.ttf
+    - LiberationSans-BoldItalic.ttf
+    - LiberationSerif-Regular.ttf
+    - LiberationSerif-Bold.ttf
+    - LiberationSerif-Italic.ttf
+    - LiberationSerif-BoldItalic.ttf
+    - DejaVuSerif.ttf
+    - DejaVuSerif-Bold.ttf
+    - DejaVuSerif-Italic.ttf
+    - DejaVuSerif-BoldItalic.ttf
+    - FreeSerif.ttf
+    - FreeSerifBold.ttf
+    - FreeSerifItalic.ttf
+    - FreeSerifBoldItalic.ttf
+
+
+  # ── Decision thresholds ─────────────────────────────────────────────────
+  # [TUNABLE] Minimum fraction of fonts where substitute must score higher
+  # than original for the character to be flagged AMBIGUOUS.
+  # 0.50 = simple majority.  Raise for higher precision (fewer false flags).
+  ambiguity_threshold: 0.50
+
+  # [TUNABLE] Fraction above which the diff_gcc panel box turns RED.
+  # Below this (but above ambiguity_threshold) the box is ORANGE.
+  # Must be >= ambiguity_threshold.
+  panel_high_threshold: 0.85
+
+  # Minimum isolated character column width in pixels.
+  # Column ranges narrower than this are skipped — too small to render
+  # meaningfully and produce unreliable votes.
+  min_char_width_px: 4
+
+  # Minimum word height in pixels.  Words shorter than this are skipped.
+  min_char_height_px: 8
+
+
+  # ── Single-character confusable groups ──────────────────────────────────
+  # Each group lists characters that can be visually confused with each
+  # other.  GCC tests every ordered pair (orig, sub) within the group.
+  # The 'note' field documents the visual reason — it becomes the citation
+  # text in the paper's methodology section.
+  #
+  # Users can remove a group by deleting its entry, or disable individual
+  # characters by removing them from the chars list.
+  confusable_groups:
+#
+#     - name: vertical_stroke
+#       note: >
+#         Characters that reduce to a near-identical thin vertical stroke in
+#         sans-serif fonts at small sizes.  1/l/I is one of the most common
+#         OCR error classes; i and | join at very small sizes when the dot
+#         collapses; ! loses its dot below ~14 px.
+#       chars: ["1", "l", "I", "i", "|", "!"]
+#
+    - name: open_arc_gc
+      note: >
+        G and C share an open-right arc shape.  G adds a vertical stub and
+        horizontal mid-crossbar on the right that vanishes at small sizes.
+        Proven empirically: LLG/LLC case in source-2.png (18/20 fonts prefer C).
+      chars: ["G", "C"]
+
+#     - name: circular
+#       note: >
+#         Circular or near-circular glyphs.  O vs 0 is usually distinguishable
+#         (0 is taller/narrower) but Q loses its descending tail at small sizes
+#         or low DPI, collapsing to O.
+#       chars: ["O", "0", "Q"]
+#
+#     - name: double_bump
+#       note: >
+#         B and 8 both have two vertical lobes stacked.  Very common OCR error
+#         in lot numbers, serial codes, and product article numbers.
+#       chars: ["B", "8"]
+#
+#     - name: circle_ascender
+#       note: >
+#         A circle plus an ascending stroke.  b and 6 share this profile;
+#         the ascender of b and the upper loop of 6 collapse at small sizes.
+#       chars: ["b", "6"]
+#
+#     - name: rotation_69
+#       note: >
+#         6 and 9 are vertical rotations of each other.  Common error in dates
+#         (e.g. 2016 vs 2019) and part numbers.
+#       chars: ["6", "9"]
+#
+#     - name: s_curve
+#       note: >
+#         S and 5 share a curved-diagonal structure.  One of the most common
+#         OCR errors across all document types.
+#       chars: ["S", "5"]
+#
+#     - name: period_comma
+#       note: >
+#         Period and comma differ only by the comma's descending tail, which
+#         vanishes at sizes below ~10 px or with low contrast.  Critical for
+#         decimal numbers (25.0 vs 25,0) and abbreviations.
+#       chars: [".", ","]
+#
+#     - name: period_middledot
+#       note: >
+#         Period vs middle dot (U+00B7).  Used as decimal separator in some
+#         locales and as a multiplication sign in scientific notation.
+#       chars: [".", "\u00b7"]
+#
+#     - name: quote_family
+#       note: >
+#         Apostrophe, backtick, opening single quote, and closing single quote
+#         collapse to an identical short upward stroke at small sizes.
+#         Common in possessives, contractions, and date abbreviations.
+#       chars: ["'", "`", "\u2018", "\u2019"]
+#
+#     - name: colon_semicolon
+#       note: >
+#         Colon and semicolon differ only by the bottom dot becoming a descending
+#         tail.  The tail collapses below ~12 px height.
+#       chars: [":", ";"]
+#
+#     - name: degree_symbol
+#       note: >
+#         Degree symbol (U+00B0) vs lowercase o vs digit zero.  Critical in
+#         temperature strings like 121\u00b0C.  The degree symbol is smaller
+#         than o/0 but collapses to an identical small circle at low DPI.
+#       chars: ["\u00b0", "o", "0"]
+#
+#     - name: dash_family
+#       note: >
+#         Hyphen, en-dash (U+2013), em-dash (U+2014), and underscore collapse
+#         at small sizes or low DPI.  Common in date ranges, part numbers,
+#         and field separators.
+#       chars: ["-", "\u2013", "\u2014", "_"]
+#
+#     - name: bracket_open
+#       note: >
+#         Open round, square, and curly brackets.  Curve vs angle distinction
+#         collapses below ~14 px height.
+#       chars: ["(", "[", "{"]
+#
+#     - name: bracket_close
+#       note: >
+#         Close round, square, and curly brackets.  Same reasoning as open.
+#       chars: [")", "]", "}"]
+#
+#     - name: angle_bracket_open
+#       note: >
+#         Less-than / angle bracket vs open parenthesis vs left guillemet.
+#         Angle collapses to a parenthesis curve at small sizes.
+#       chars: ["<", "(", "\u00ab"]
+#
+#     - name: angle_bracket_close
+#       note: >
+#         Greater-than / angle bracket vs close parenthesis vs right guillemet.
+#       chars: [">", ")", "\u00bb"]
+#
+#     - name: slash_backslash
+#       note: >
+#         Forward slash, backslash, and pipe in condensed or small fonts.
+#         All reduce to a diagonal or vertical stroke.
+#       chars: ["/", "\\", "|"]
+#
+#     - name: v_u_shape
+#       note: >
+#         V and U share an open-top valley shape.  The bottom curve of U
+#         collapses at small sizes, making it indistinguishable from V.
+#         Lowercase v/u pair has the same issue.
+#       chars: ["V", "v", "U", "u"]
+#
+#     - name: z_two
+#       note: >
+#         Z and 2 share a diagonal with horizontal bars at top and bottom.
+#         Common in handwriting-influenced fonts.
+#       chars: ["Z", "2"]
+#
+#     - name: d_q_mirror
+#       note: >
+#         d and q are horizontal mirrors of each other.  Less common in printed
+#         Latin text but a known OCR failure mode.
+#       chars: ["d", "q"]
+#
+#     - name: p_q_mirror
+#       note: >
+#         p and q are horizontal mirrors.  Similarly uncommon but real in OCR.
+#       chars: ["p", "q"]
+#
+#     - name: n_m_compress
+#       note: >
+#         N and M become similar at very small sizes when strokes merge.
+#         More common as a multi-character error (nn→m) — see multi_char_groups.
+#       chars: ["N", "M"]
+#
+#     - name: f_p_e_bars
+#       note: >
+#         F, P, and E differ only in number of horizontal bars and whether
+#         the shape is closed.  Bars can merge or vanish at small sizes.
+#       chars: ["F", "P", "E"]
+#
+#     - name: currency_s
+#       note: >
+#         Dollar sign vs S.  The vertical bars through S can vanish at small
+#         sizes or when contrast is low.
+#       chars: ["$", "S"]
+#
+#     - name: at_a
+#       note: >
+#         At-sign is a circled a.  The circle can collapse to look like a plain
+#         lowercase a at small sizes.
+#       chars: ["@", "a"]
+#
+#     - name: tilde_hyphen
+#       note: >
+#         Tilde and hyphen both appear as a short horizontal stroke at small
+#         sizes when the tilde wave collapses.
+#       chars: ["~", "-"]
+#
+#     - name: caret_apostrophe
+#       note: >
+#         Caret and apostrophe collapse to an identical short upward stroke
+#         at small sizes.
+#       chars: ["^", "'"]
+#
+#     - name: hash_h
+#       note: >
+#         Hash symbol and H look similar at very small sizes when the diagonal
+#         bars of the hash merge into horizontal strokes.
+#       chars: ["#", "H"]
+#
+#     - name: percent_slash
+#       note: >
+#         Percent sign at small sizes can lose its two circle components and
+#         appear as a simple slash.
+#       chars: ["%", "/"]
+#
+#     - name: trademark_r
+#       note: >
+#         Registered trademark circle-R.  The circle can collapse to look
+#         like a plain R at small sizes.
+#       chars: ["\u00ae", "R"]
+#
+#     - name: copyright_c
+#       note: >
+#         Copyright circle-C.  The circle can collapse to look like a plain C.
+#       chars: ["\u00a9", "C"]
+#
+#     - name: euro_e
+#       note: >
+#         Euro sign vs E with horizontal bars.  The bars can vanish at small
+#         sizes.
+#       chars: ["\u20ac", "E"]
+#
+#     - name: l_t_plus
+#       note: >
+#         Lowercase l, t, and plus sign.  At very small sizes the crossbar of
+#         t and the arms of + both collapse to an indeterminate horizontal mark
+#         on a vertical stroke.
+#       chars: ["l", "t", "+"]
+#
+#     - name: seven_one
+#       note: >
+#         7 and 1 with a serifed or stroked 7 (i.e. European style 7 with
+#         a horizontal crossbar).  The crossbar collapses at small sizes.
+#       chars: ["7", "1"]
+#
+#     - name: two_z
+#       note: >
+#         2 and Z at small sizes in some fonts.  Covered by z_two above for
+#         uppercase; this covers lowercase z vs 2.
+#       chars: ["2", "z"]
+#
+#
+#   # ── Multi-character confusable sequences ────────────────────────────────
+#   # These require a different GCC algorithm: compare a two-character source
+#   # region against a single rendered glyph occupying the combined column range.
+#   # [NOT YET IMPLEMENTED] — included for completeness and future work.
+#   # The single-character GCC algorithm ignores these entries.
+#   multi_char_groups:
+#
+#     - name: rn_m
+#       note: >
+#         rn merger into m.  The most common multi-character OCR error in serif
+#         fonts.  The gap between r and n collapses below ~12 px width per char.
+#       pairs: [["rn", "m"]]
+#
+#     - name: li_h
+#       note: >
+#         li merger into h at small sizes.  The gap between l and i collapses,
+#         and the i dot rises to look like the arch of h.
+#       pairs: [["li", "h"]]
+#
+#     - name: cl_d
+#       note: >
+#         cl merger into d.  The gap between c and l collapses, and l becomes
+#         the vertical stroke of d.
+#       pairs: [["cl", "d"]]
+#
+#     - name: ri_n
+#       note: >
+#         ri merger into n.  Similar to rn but with i.
+#       pairs: [["ri", "n"]]
+#
+#     - name: nn_m
+#       note: >
+#         Double-n vs m.  The shared vertical stroke collapses.
+#       pairs: [["nn", "m"]]
+#
+#     - name: vv_w
+#       note: >
+#         Two V characters vs W (and lowercase equivalents).
+#       pairs: [["VV", "W"], ["vv", "w"]]
+#
+#     - name: trademark_sequence
+#       note: >
+#         TM letter pair vs trademark symbol (U+2122).
+#       pairs: [["TM", "\u2122"]]
+#
+#     - name: copyright_sequence
+#       note: >
+#         (c) or (C) sequence vs copyright symbol (U+00A9).
+#       pairs: [["(c)", "\u00a9"], ["(C)", "\u00a9"]]
+#
+#     - name: registered_sequence
+#       note: >
+#         (r) or (R) sequence vs registered mark symbol (U+00AE).
+#       pairs: [["(r)", "\u00ae"], ["(R)", "\u00ae"]]
+#
+#     - name: ll_u
+#       note: >
+#         Two lowercase l characters vs u at very small sizes.
+#       pairs: [["ll", "u"]]
+#
+#     - name: fi_ligature
+#       note: >
+#         fi ligature (U+FB01) vs the two-character sequence fi.  Some OCR
+#         engines produce the ligature; others produce two separate characters.
+#       pairs: [["\ufb01", "fi"]]
+#
+#     - name: fl_ligature
+#       note: >
+#         fl ligature (U+FB02) vs the two-character sequence fl.
+#       pairs: [["\ufb02", "fl"]]

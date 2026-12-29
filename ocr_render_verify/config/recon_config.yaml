@@ -1,0 +1,190 @@
+# recon_config.yaml — Library Default Configuration
+# ==================================================
+# This file ships inside the recon/ package and provides defaults for all
+# tunable parameters. It is the single source of truth for the library.
+#
+# To override for your project, place a recon_config.yaml in your working
+# directory. Only the keys you specify will override; all others keep these
+# defaults. To override for a single run, set the RECON_CONFIG environment
+# variable to the path of your custom file.
+#
+# Lines marked  [FLAGGED]  are known to be arbitrary or under investigation.
+# Lines marked  [TODO]     are placeholders for unimplemented features.
+
+
+# ---------------------------------------------------------------------------
+# tight_bbox
+# ---------------------------------------------------------------------------
+tight_bbox:
+
+  # Padding added to the Tesseract bbox before cropping source.png.
+  pad_px: 2
+
+  # Two-phase background detection
+  # Phase 1: compare tight-box areas under both polarity assumptions.
+  # Ratio < bg_inconclusive_ratio → inconclusive → Phase 2.
+  bg_inconclusive_ratio: 1.05
+
+  # Phase 2: mean of 1-pixel border outside tight box vs this threshold.
+  # 128 is the natural midpoint of [0,255]. Background pixels cluster near
+  # 0 or 255, so the result is insensitive to small changes in this value.
+  bg_phase2_threshold: 128
+
+  # Maximum number of containment-resolution passes in resolve_bbox_overlaps.
+  overlap_max_iterations: 10
+
+
+# ---------------------------------------------------------------------------
+# orientation
+# ---------------------------------------------------------------------------
+orientation:
+
+  # Number of orientation buckets. 4 → {0°, 90°, 180°, 270°}.
+  # Note: the current algorithm only distinguishes 0° (horizontal) from
+  # 90° (vertical). 0° vs 180° and 90° vs 270° are not yet resolved.
+  steps: 4
+
+  # Phase 1 — Gap-profile parameters.
+  # A column/row is a gap if profile value < this fraction of band max.
+  # True inter-character gaps are at 0%; ink columns at 30–80%.
+  # Result is insensitive to changes within [0.001, 0.05].
+  gap_detector_threshold: 0.01
+
+  # Minimum band size in pixels for Phase 1 to attempt detection.
+  min_band_px: 2
+
+  # Phase 2 — IoU fallback (INDET words only).
+  # Minimum IoU difference between 0° and 90° renders to trust IoU.
+  # Below this margin, M = Surplus × Deficit breaks the tie.
+  phase2_iou_margin: 0.02
+
+  # Words with this many characters or fewer skip the gap-profile (Phase 1)
+  # and are always classified as INDET.  Pass 3 then uses per-word IoU between
+  # the two consensus directions to decide, which correctly handles both short
+  # horizontal words ("He", "Dr.") and short vertical words ("On", ":").
+  # Raise to 4 if 4-character words are still incorrectly classified by the
+  # gap-profile.
+  min_classify_chars: 3
+
+
+# ---------------------------------------------------------------------------
+# line_grouping
+# ---------------------------------------------------------------------------
+line_grouping:
+
+  # Y-grouping threshold = this fraction × median word height.
+  threshold_scale: 0.5
+
+  # Words whose height ratio exceeds this start a new line.
+  max_height_ratio: 2.0
+
+
+# ---------------------------------------------------------------------------
+# reconstruction  (Nelder-Mead line renderer)
+# ---------------------------------------------------------------------------
+reconstruction:
+
+  # [FLAGGED] Render size in points. Never systematically justified.
+  # Candidate replacement: always 4× target height.
+  render_size_pt: 69
+
+  # Grey cutoff when binarising the LANCZOS-scaled rendered glyph.
+  render_threshold: 128
+
+  # Grey threshold for binarising the source image ink mask.
+  source_binarise_threshold: 180
+
+  # Fraction of max row ink above which a row is "dense" (baseline detection).
+  baseline_density_threshold: 0.3
+
+  # Same fraction applied to the rendered word for its baseline row.
+  render_baseline_density: 0.3
+
+
+# ---------------------------------------------------------------------------
+# nelder_mead
+# ---------------------------------------------------------------------------
+nelder_mead:
+  xatol: 0.3
+  fatol: 0.5
+  maxiter: 10000
+
+
+# ---------------------------------------------------------------------------
+# gpa  (Gap-Profile Anchoring)
+# ---------------------------------------------------------------------------
+gpa:
+
+  # [FLAGGED] Gap threshold for V-profile in GPA (same issue as orientation).
+  gap_threshold_frac: 0.10
+
+  # [FLAGGED] Minimum gap runs for GPA to be viable.
+  min_gap_runs: 3
+
+  # Minimum ink columns in source and render for GPA usability check.
+  min_gap_cols: 2
+
+  # [FLAGGED] Below this Local Jaccard score, fall back to NM.
+  min_viable_score: 0.60
+
+  # [FLAGGED] Render must have at least this ink column fraction.
+  min_ink_frac: 0.30
+
+  # Width-ratio rejection: characters squished below min or stretched above max
+  # signal a wrong run assignment → gpa_word returns None → NM wins.
+  min_char_width_ratio: 0.5
+  max_char_width_ratio: 1.5
+
+  # Threshold sweep for V-profile segmentation.
+  threshold_steps: 8
+  threshold_range: [0.05, 0.40]
+
+
+# ---------------------------------------------------------------------------
+# hybrid  (per-word winner selection)
+# ---------------------------------------------------------------------------
+hybrid:
+
+  # Enable GPA + NMw hybrid pass (default on).
+  use_hybrid: true
+
+  # [TODO] M = Surplus × Deficit threshold for rejecting GPA.
+  # High M = misaligned ink = wrong glyph form. Not yet implemented.
+  misalignment_penalty_threshold: null
+
+  # Reject any candidate method whose Surplus OR Deficit exceeds this value,
+  # regardless of its IoU. Prevents flooding (GPA assigns wrong scale factor →
+  # canvas covered in ink → S > 0.5) and near-blank renders (D > 0.5) from
+  # winning the IoU race through degenerate arithmetic.
+  # Set to null to disable (accept all candidates regardless of S/D).
+  triple_reject_threshold: 0.5
+
+
+# ---------------------------------------------------------------------------
+# matching  (text-driven Hungarian assignment)
+# ---------------------------------------------------------------------------
+matching:
+  min_match_score: 0.50
+  min_match_rate:  0.20
+  alpha_text:      0.80
+  alpha_space:     0.20
+  spatial_sigma:   0.10
+
+
+# ---------------------------------------------------------------------------
+# metrics
+# ---------------------------------------------------------------------------
+metrics:
+  source_mask_threshold: 180
+
+
+# ---------------------------------------------------------------------------
+# visualise
+# ---------------------------------------------------------------------------
+visualise:
+  label_height_px:           28
+  panel_gap_px:               6
+  overlay_alpha:             0.45
+  default_iou_threshold:     0.50
+  default_surplus_threshold: 0.25
+  default_deficit_threshold: 0.25

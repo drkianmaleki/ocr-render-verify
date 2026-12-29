@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ocr-render-verify"
+version = "0.16.20"
+description = "Checks OCR output against the page image by rendering the claimed text and comparing pixels. Research prototype, halted in July 2026."
+readme = "README.md"
+requires-python = ">=3.10"
+# MIT covers the code. The other identifiers are the licences of the 20 bundled font files
+# (see NOTICE.md and ocr_render_verify/fonts/licenses/).
+license = "MIT AND Bitstream-Vera AND GPL-2.0-only WITH Font-exception-2.0 AND GPL-3.0-or-later WITH Font-exception-2.0"
+license-files = ["LICENSE", "NOTICE.md", "ocr_render_verify/fonts/licenses/*"]
+authors = [{ name = "Kian Maleki" }]
+keywords = ["ocr", "verification", "document-analysis", "rendering", "tesseract"]
+classifiers = [
+    "Development Status :: 7 - Inactive",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = [
+    "pillow",
+    "numpy",
+    "pyyaml",
+]
+
+[project.urls]
+Repository = "https://github.com/drkianmaleki/ocr-render-verify"
+Changelog = "https://github.com/drkianmaleki/ocr-render-verify/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+# Everything the test suite and the dev scripts use. Tesseract itself is a system binary;
+# without it the Tesseract-dependent tests skip and say so.
+dev = ["pytest", "pytest-cov", "reportlab", "pymupdf", "matplotlib", "pytesseract"]
+# Extraction engines are OPTIONAL. `pip install ocr-render-verify` installs none of them, so
+# a user certifying a JSON file never drags in an engine runtime (decision D-034).
+# Each adapter imports its engine lazily and asks for the matching extra when it
+# is missing. Tesseract is a system binary, not a pip package, so its extra only
+# pulls Pillow (already core) — the binary must be installed separately.
+tesseract = []
+pymupdf = ["pymupdf"]
+easyocr = ["easyocr"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ocr_render_verify*"]
+
+[tool.setuptools.package-data]
+ocr_render_verify = ["config/*.yaml", "fonts/data/*.ttf", "fonts/licenses/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts   = """
+  -v
+  --tb=short
+  -p no:logfire
+  -p no:loguru
+"""
+markers = [
+    "slow: marks tests that take more than 30 seconds (deselect with -m 'not slow')",
+    "local: marks tests that require local files not in the repository",
+]
+filterwarnings = [
+    "ignore::UserWarning:logfire",
+    "ignore::DeprecationWarning:opentelemetry",
+    "ignore::DeprecationWarning:requests",
+    "ignore::DeprecationWarning:urllib3",
+]

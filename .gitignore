@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Development outputs (never commit results)
+dev/results/*.png
+dev/results/*.json
+dev/results/*.pdf
+
+# Environment
+.env
+.venv/
+venv/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Source documents are git-ignored as a whole folder (decision D-050). In the private
+# working tree this folder holds the synthetic samples, the docx master ground truth and
+# two archived vendor certificates that are third-party and not ours to publish. In a
+# public checkout it only ever holds what dev/generate_test_doc.py and
+# dev/stage3_extract.py write there.
+dev/source/
